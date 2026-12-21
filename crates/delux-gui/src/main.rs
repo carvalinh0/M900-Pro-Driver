@@ -3,6 +3,11 @@
 //! Each function is added and validated on hardware one at a time. What is
 //! not here yet lives in the CLI (`delux`).
 
+// Without this Windows runs the program as a console application and opens a
+// terminal next to the window. Debug builds keep the console for development,
+// and so do the tests, which would otherwise lose their output.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod app_icon;
 mod apply;
 mod autostart;
