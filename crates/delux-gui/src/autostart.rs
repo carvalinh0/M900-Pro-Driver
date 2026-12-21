@@ -19,6 +19,10 @@ pub enum StartMode {
 }
 
 /// The command a startup entry runs, or `None` when the mode is `Off`.
+///
+/// The macOS LaunchAgent lists the program and its flag as separate plist
+/// entries instead, so on macOS only the tests use this.
+#[cfg(any(target_os = "linux", windows, test))]
 pub fn command_line(exe: &Path, mode: StartMode) -> Option<String> {
     let quoted = format!("\"{}\"", exe.display());
     match mode {

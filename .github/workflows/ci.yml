@@ -25,12 +25,14 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
+  # 1.85 is the first release that reads edition 2024 manifests, which
+  # indexmap and hashbrown (dependencies of toml) already use.
   msrv:
-    name: MSRV 1.75
+    name: MSRV 1.85
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.75
+      - uses: dtolnay/rust-toolchain@1.85
       # The GUI (egui) needs a much newer Rust; only the libraries count here.
       - run: cargo check -p delux-proto -p delux-profile -p delux-core
 
