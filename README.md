@@ -1,10 +1,12 @@
-# delux-driver
+# M900 Pro Driver
 
 Open replacement for the "DELUX Gaming Driver" for the **Delux M900 Pro** mouse
 (2.4G receiver). It needs no administrator privileges and runs on Linux, macOS
 and Windows.
 
-![print](assets/image.png)
+<div align="center">
+  <img width="751" height="727" alt="image" src="https://github.com/user-attachments/assets/77497b31-86dd-4867-9ac2-dad0381caecb" />
+</div>
 
 Status: **under development**. Confirmed on hardware: polling rate, DPI stages
 and colors, battery, the DPI-button event and the sleep time (which only works
