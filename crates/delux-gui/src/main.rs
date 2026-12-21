@@ -16,6 +16,7 @@ mod dpi;
 mod i18n;
 mod profile_store;
 mod sensor_options;
+mod single_instance;
 mod tray;
 mod worker;
 
@@ -36,6 +37,7 @@ use eframe::egui;
 use i18n::{fill, Lang, Msg};
 use profile_store::{is_valid_name, ProfileStore};
 use sensor_options::SensorOptions;
+use single_instance::{InstanceGuard, Start};
 use tray::{Tray, TrayCommand, TrayLabels};
 use worker::{FromWorker, Section, ToWorker};
 
@@ -93,6 +95,8 @@ struct App {
     new_profile_name: String,
     /// The viewport builder cannot start minimized, so the first frame does it.
     minimize_on_start: bool,
+    /// Keeps this copy the only one, and tells when a later copy wants the window.
+    instance: Option<InstanceGuard>,
     status: String,
     log: VecDeque<String>,
 }
@@ -146,7 +150,7 @@ fn load_profile() -> (Profile, Option<String>) {
 }
 
 impl App {
-    fn new(ctx: egui::Context, minimize_on_start: bool) -> Self {
+    fn new(ctx: egui::Context, minimize_on_start: bool, instance: Option<InstanceGuard>) -> Self {
         let (to_worker, worker_rx) = channel();
         let (worker_tx, from_worker) = channel();
         worker::spawn(ctx.clone(), worker_rx, worker_tx);
@@ -174,6 +178,7 @@ impl App {
             }),
             start_mode: autostart::read(),
             minimize_on_start,
+            instance,
             store: config_dir().map(|d| ProfileStore::new(d.join("profiles"))),
             tray: None,
             tray_commands: None,
@@ -1026,6 +1031,13 @@ impl eframe::App for App {
         }
         let family = self.writable_family();
         self.pump_tray(&ctx, family);
+        if self
+            .instance
+            .as_ref()
+            .is_some_and(InstanceGuard::take_show_request)
+        {
+            show_window(&ctx);
+        }
 
         egui::Panel::top("top").show(ui, |ui| {
             ui.add_space(4.0);
@@ -1080,6 +1092,11 @@ impl eframe::App for App {
 
 fn main() -> eframe::Result {
     let minimized = std::env::args().any(|a| a == autostart::MINIMIZED_FLAG);
+    let instance =
+        match config_dir().map_or(Start::Run(None), |d| single_instance::start(&d, minimized)) {
+            Start::Quit => return Ok(()),
+            Start::Run(guard) => guard,
+        };
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Delux M900 Pro")
         .with_inner_size([700.0, 620.0])
@@ -1094,7 +1111,7 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Delux M900 Pro",
         options,
-        Box::new(|cc| Ok(Box::new(App::new(cc.egui_ctx.clone(), minimized)))),
+        Box::new(move |cc| Ok(Box::new(App::new(cc.egui_ctx.clone(), minimized, instance)))),
     )
 }
 
