@@ -31,13 +31,27 @@ Only the receiver `1d57:fa65` with model code `0x30` (M900 Pro 8K) has been
 confirmed. Everything marked "no" is written from the documentation of each
 system and may need fixes: reports are welcome.
 
-## Download
+## Download and install
 
 Every commit on `main` is built on Linux, macOS and Windows by the CI and
 published as a release, named `v<major>.<minor>.<commits>`. The major and minor
 come from `version` in the workspace `Cargo.toml`; the last number is the
 commit count, so it never needs editing by hand. The GUI shows the version
 next to the battery.
+
+Each release holds an installer per system, plus a `.zip` / `.tar.gz` with the
+bare programs (`delux` is the command line tool, `delux-gui` the window):
+
+| System | Installer | Notes |
+| --- | --- | --- |
+| Windows | `...-windows-x86_64-setup.exe` | Per-user, no administrator rights: installs under `%LOCALAPPDATA%\Programs`, adds a Start menu shortcut and an uninstaller that also removes the start-with-Windows entry. It is not code-signed, so SmartScreen warns on the first run ("More info", then "Run anyway"). |
+| Debian, Ubuntu and derivatives | `delux-driver_<version>_amd64.deb` | `sudo apt install ./delux-driver_*.deb`. It also installs the udev rule, so the receiver opens without root. |
+| Any Linux | `...-linux-x86_64.flatpak` | `flatpak install --user ./delux-driver-*.flatpak`. A Flatpak cannot install udev rules: copy `udev/71-delux-hidraw.rules` as described below. Start-with-the-system does not work inside the sandbox. |
+| macOS (Apple silicon) | `...-macos-arm64.dmg` | Drag the app to Applications. It has only an ad-hoc signature (no Apple developer account), so on the first open use right click, "Open". |
+
+The installers are built by the CI and were not run by the maintainer on every
+system: see the table of tested systems above. The Flatpak was not tested at
+all, in particular its tray icon and access to the receiver.
 
 ## Usage
 
