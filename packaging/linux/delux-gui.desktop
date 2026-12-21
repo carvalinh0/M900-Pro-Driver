@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Delux M900 Pro
+Comment=Settings for the Delux M900 Pro mouse
+Exec=delux-gui
+Icon=delux-gui
+Categories=Settings;HardwareSettings;
+Terminal=false

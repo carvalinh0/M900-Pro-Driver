@@ -86,6 +86,25 @@ jobs:
           cd dist
           if [ "${{ matrix.exe }}" = ".exe" ]; then 7z a "${dir}.zip" "${dir}"; else tar czf "${dir}.tar.gz" "${dir}"; fi
           rm -r "${dir}"
+      - name: Debian package
+        if: matrix.os == 'ubuntu-latest'
+        run: bash packaging/linux/build-deb.sh "${VERSION}" target/release dist
+      - name: Flatpak bundle
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          bash packaging/linux/build-flatpak.sh "${VERSION}" target/release dist
+      - name: macOS disk image
+        if: matrix.os == 'macos-latest'
+        run: bash packaging/macos/build-dmg.sh "${VERSION}" target/release dist
+      - name: Windows installer
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" "/DBinDir=$env:GITHUB_WORKSPACE\target\release" packaging\windows\delux.iss
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
