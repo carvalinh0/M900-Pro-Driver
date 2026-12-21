@@ -1,0 +1,15 @@
+[package]
+name = "delux-profile"
+description = "TOML profiles for the Delux M900 Pro mouse"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+delux-proto = { path = "../delux-proto" }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+
+[lints]
+workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "delux-cli"
+description = "CLI to configure the Delux M900 Pro mouse (Linux, macOS, Windows)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "delux"
+path = "src/main.rs"
+
+[dependencies]
+delux-core = { path = "../delux-core" }
+delux-proto = { path = "../delux-proto" }
+delux-profile = { path = "../delux-profile" }
+
+[lints]
+workspace = true

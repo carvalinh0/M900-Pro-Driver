@@ -1,0 +1,3 @@
+# Rootless access to the Delux receiver (1d57:fa60 and fa65) for the logged-in user.
+# Only the vendor interface (2) is opened, not the receiver's regular keyboard/mouse.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1d57", ATTRS{idProduct}=="fa60|fa65", ENV{ID_USB_INTERFACE_NUM}=="02", TAG+="uaccess"

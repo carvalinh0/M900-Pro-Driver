@@ -1,0 +1,19 @@
+# Build output
+/target
+
+# The vendor driver is proprietary: never redistribute it, and never run it here.
+*.exe
+
+# Local test bundle: copied executables and the profiles written while testing on hardware.
+/profiles/
+
+# Per-user tool settings
+/.claude/settings.local.json
+
+# Editors and OS noise
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+*:Zone.Identifier

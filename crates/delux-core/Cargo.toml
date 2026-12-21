@@ -1,0 +1,15 @@
+[package]
+name = "delux-core"
+description = "HID transport for the Delux M900 Pro mouse (2.4G receiver), shared by the CLI and the GUI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+delux-proto = { path = "../delux-proto" }
+# Pure-Rust hidraw backend on Linux (no libudev); native on Windows and macOS.
+hidapi = { version = "2", default-features = false, features = ["linux-native-basic-udev", "windows-native", "macos-shared-device"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  msrv:
+    name: MSRV 1.75
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.75
+      # The GUI (egui) needs a much newer Rust; only the libraries count here.
+      - run: cargo check -p delux-proto -p delux-profile -p delux-core
+
+  # One version per commit: the major.minor of the workspace version in
+  # Cargo.toml, plus the number of commits as the patch. Bump major.minor by
+  # hand in Cargo.toml; the patch never needs editing.
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.compute.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: compute
+        run: |
+          base=$(grep -m1 '^version' Cargo.toml | sed -E 's/^version = "([0-9]+\.[0-9]+)\..*/\1/')
+          echo "version=${base}.$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+
+  package:
+    name: package (${{ matrix.name }})
+    needs: [test, version]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: linux-x86_64, exe: "" }
+          - { os: macos-latest, name: macos-arm64, exe: "" }
+          - { os: windows-latest, name: windows-x86_64, exe: ".exe" }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Stamps the build only; the stamped Cargo.toml is never committed.
+      - name: Stamp the version
+        run: sed -i.bak -E "/^\[workspace\.package\]/,/^version/ s/^version = \".*\"/version = \"${VERSION}\"/" Cargo.toml
+      - run: cargo build --release -p delux-cli -p delux-gui
+      - name: Collect the files
+        run: |
+          dir="delux-driver-${VERSION}-${{ matrix.name }}"
+          mkdir -p "dist/${dir}"
+          cp "target/release/delux${{ matrix.exe }}" "target/release/delux-gui${{ matrix.exe }}" README.md LICENSE "dist/${dir}/"
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then cp udev/71-delux-hidraw.rules "dist/${dir}/"; fi
+          cd dist
+          if [ "${{ matrix.exe }}" = ".exe" ]; then 7z a "${dir}.zip" "${dir}"; else tar czf "${dir}.tar.gz" "${dir}"; fi
+          rm -r "${dir}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+
+  release:
+    name: release
+    needs: [package, version]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" dist/* \
+            --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
+            --title "v${VERSION}" --generate-notes

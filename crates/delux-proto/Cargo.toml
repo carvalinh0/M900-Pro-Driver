@@ -1,0 +1,10 @@
+[package]
+name = "delux-proto"
+description = "HID protocol of the Delux M900 Pro mouse (no I/O, no dependencies)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
